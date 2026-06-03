@@ -245,6 +245,7 @@ updates:
 - `7b231fe` — Initial commit from `create-next-app`
 - `96db543` — Full project scaffold (structure, stubs, all /docs, README, landing), `build&commit.md` (with repo link), GitHub CI/CD (ci.yml + dependabot), git remote + branch rename to main.
 - `dcb31bc` — Polish of `build&commit.md` with actual commit hashes and CI phase finalization.
+- `e3cf8ec` — Core implementation: supabase helpers, capture logic, middleware, route handler + landing polish + .env.local.
 
 ---
 
@@ -256,6 +257,53 @@ updates:
 4. Import the repo into Vercel and add the Supabase env vars in the Vercel dashboard.
 5. Begin implementation of the real code following `docs/PLAN.md` (recommended order: `lib/supabase.ts` → `lib/capture.ts` → `middleware.ts` → `app/api/v1/screenshot/route.ts` → landing + polish).
 6. After each implementation phase, append a new dated entry to this log (include commit hashes, build stats, challenges, etc.).
+
+---
+
+### 2026-04-XX — Core API Implementation Complete
+
+- **What:** Replaced all stubs with working production code for the full request flow.
+- **Commit:** `e3cf8ec`
+
+#### Implemented components
+- `lib/supabase.ts` — Singleton service-role client + `getApiKeyBySecret`, `incrementRequestCount`, `createUsageLog`, `hasQuotaRemaining`.
+- `lib/capture.ts` — Full `puppeteer-core` + `@sparticuz/chromium` implementation:
+  - Safe URL guard (blocks private/local addresses)
+  - Reusable browser instance
+  - Sensible viewport, user-agent, networkidle0 + small delay
+  - Proper cleanup + error mapping (`INVALID_URL`, `CAPTURE_TIMEOUT`, `CAPTURE_FAILED`, etc.)
+- `middleware.ts` — Real auth + quota logic:
+  - Reads `x-api-key`
+  - 401 on missing/invalid key
+  - 429 when quota exceeded
+  - Increments usage + writes to `usage_logs` on success
+  - Passes request through on success
+- `app/api/v1/screenshot/route.ts` — Thin handler:
+  - Query param validation
+  - Calls `captureScreenshot`
+  - Returns raw PNG with proper headers (`Content-Type`, `Content-Length`, no-cache, filename hint)
+  - Maps capture errors to correct HTTP status + error codes from the API spec
+  - `export const runtime = 'nodejs'` + `maxDuration = 60`
+
+#### Other changes
+- Updated landing page (`app/page.tsx`) with "Core implemented" status, "Next steps" list, and direct GitHub link.
+- Created `.env.local` (gitignored) with clear instructions for the user.
+- Verified with successful `npm run build` (TypeScript clean, only the known Next 16 middleware filename warning).
+
+#### Known current limitations / notes
+- Requires a real Supabase project + schema + at least one API key row to actually work.
+- Screenshot success rate depends on the target site (anti-bot pages will still fail gracefully).
+- Usage counting happens in middleware (per original requirement).
+- Browser reuse logic is present but on serverless each invocation is usually cold.
+
+#### How to test locally (after filling .env.local)
+```bash
+npm run dev
+# In another terminal:
+curl -H "x-api-key: sk_test_yourkey123" \
+  "http://localhost:3000/api/v1/screenshot?url=https://example.com" \
+  --output test.png
+```
 
 ---
 
