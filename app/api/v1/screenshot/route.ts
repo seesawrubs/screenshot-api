@@ -2,31 +2,24 @@
  * Screenshot API — Route Handler
  * GET /api/v1/screenshot?url=...
  *
- * This file is intentionally thin.
- * All authentication, quota checking, and usage logging happens in middleware.ts.
+ * IMPORTANT:
+ * All authentication, quota enforcement, and usage logging is handled
+ * in middleware.ts before this handler ever runs.
  *
- * Responsibilities here:
- * - Validate the `url` query parameter (presence + basic format)
- * - Call the capture logic from @/lib/capture
- * - Return the PNG buffer with correct Content-Type headers
- * - Handle capture errors and turn them into appropriate JSON error responses
- *
- * The route must run in the Node.js runtime because of Chromium.
- * We will add:
- *   export const runtime = 'nodejs';
- *   export const maxDuration = 60;
- *
- * See:
- * - docs/API_REFERENCE.md for the public contract and error shapes
- * - docs/PLAN.md for the overall flow
- * - lib/capture.ts for the actual screenshot implementation
+ * This handler only does:
+ * - Input validation for the `url` param
+ * - Calls the screenshot capture logic
+ * - Returns the image buffer or a friendly error JSON
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-// import { captureScreenshot } from '@/lib/capture';
+import { captureScreenshot } from '@/lib/capture';
 
-// Placeholder during scaffold phase.
-// Once implemented, this handler will be very small.
+// Force Node.js runtime — Chromium does not work on the Edge runtime.
+export const runtime = 'nodejs';
+
+// Give the function up to 60 seconds (important for cold starts + rendering).
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -36,13 +29,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         error: 'missing_url',
-        message: 'The "url" query parameter is required.',
+        message: 'The "url" query parameter is required. Example: ?url=https://example.com',
       },
       { status: 400 }
     );
   }
 
-  // Very basic validation for now (real validation will be stricter)
+  // Basic protocol check (more thorough validation lives in lib/capture.ts)
   if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
     return NextResponse.json(
       {
@@ -53,40 +46,66 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // During scaffold we return a clear message instead of trying to capture.
-  return NextResponse.json(
-    {
-      error: 'not_implemented',
-      message:
-        'The /api/v1/screenshot endpoint is scaffolded but capture logic is not yet implemented. ' +
-        'See docs/PLAN.md for the implementation plan.',
-      receivedUrl: targetUrl,
-    },
-    { status: 501 }
-  );
+  try {
+    const result = await captureScreenshot({ url: targetUrl });
 
-  // Real implementation sketch (for future reference):
-  //
-  // try {
-  //   const result = await captureScreenshot({ url: targetUrl });
-  //
-  //   return new NextResponse(result.buffer, {
-  //     status: 200,
-  //     headers: {
-  //       'Content-Type': result.contentType,
-  //       'Content-Length': result.buffer.length.toString(),
-  //       'Cache-Control': 'no-store', // screenshots are fresh by default
-  //     },
-  //   });
-  // } catch (error) {
-  //   // Map known errors to proper status codes (400, 502, etc.)
-  //   return NextResponse.json(
-  //     { error: 'capture_failed', message: 'Failed to capture screenshot.' },
-  //     { status: 502 }
-  //   );
-  // }
+    // Convert Uint8Array → ArrayBuffer for strict BodyInit compatibility in this TS environment
+    const arrayBuffer = result.buffer.buffer.slice(
+      result.buffer.byteOffset,
+      result.buffer.byteOffset + result.buffer.byteLength
+    ) as ArrayBuffer;
+
+    return new Response(arrayBuffer, {
+      status: 200,
+      headers: {
+        'Content-Type': result.contentType,
+        'Content-Length': result.buffer.length.toString(),
+        // Screenshots are dynamic — do not cache
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Content-Disposition': 'inline; filename="screenshot.png"',
+      },
+    });
+  } catch (error: any) {
+    const message = error?.message || 'Unknown error';
+
+    // Map internal error codes thrown by captureScreenshot
+    if (message === 'INVALID_URL') {
+      return NextResponse.json(
+        {
+          error: 'invalid_url',
+          message: 'The provided URL is not allowed (private/local addresses are blocked).',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (message === 'PAGE_NOT_FOUND') {
+      return NextResponse.json(
+        {
+          error: 'page_not_found',
+          message: 'Could not reach the target page (DNS or connection error).',
+        },
+        { status: 502 }
+      );
+    }
+
+    if (message === 'CAPTURE_TIMEOUT') {
+      return NextResponse.json(
+        {
+          error: 'capture_timeout',
+          message: 'Screenshot generation timed out. The page may be very slow or heavy.',
+        },
+        { status: 504 }
+      );
+    }
+
+    // Generic failure
+    return NextResponse.json(
+      {
+        error: 'capture_failed',
+        message: 'Failed to generate screenshot. The site may block automated browsers.',
+      },
+      { status: 502 }
+    );
+  }
 }
-
-// Force Node.js runtime (required for puppeteer/chromium)
-// export const runtime = 'nodejs';
-// export const maxDuration = 60;

@@ -46,10 +46,10 @@ export default function ScreenshotAPILanding() {
         </div>
 
         {/* Status */}
-        <div className="mt-12 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1 text-sm">
-          <div className="h-2 w-2 rounded-full bg-yellow-400 animate-pulse" />
-          <span className="text-yellow-400 font-medium">Scaffold complete</span>
-          <span className="text-white/40">— implementation coming next</span>
+        <div className="mt-12 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1 text-sm">
+          <div className="h-2 w-2 rounded-full bg-emerald-400" />
+          <span className="text-emerald-400 font-medium">Core implemented</span>
+          <span className="text-white/40">— ready for Supabase + Vercel</span>
         </div>
 
         {/* Quick Example */}
@@ -84,9 +84,24 @@ export default function ScreenshotAPILanding() {
           ))}
         </div>
 
-        <footer className="mt-24 text-xs text-white/40">
-          All decisions and defaults from the original plan were accepted. 
-          The project is currently in the documentation + scaffolding phase.
+        <div className="mt-16 text-sm border-t border-white/10 pt-8">
+          <div className="font-medium mb-2">Next steps</div>
+          <ol className="list-decimal list-inside space-y-1 text-white/70">
+            <li>Create a Supabase project and run <code className="font-mono text-xs bg-white/10 px-1 rounded">supabase/schema.sql</code></li>
+            <li>Insert a test API key (see <a href="/docs/DATABASE.md" className="underline">DATABASE.md</a>)</li>
+            <li>Create <code className="font-mono text-xs">.env.local</code> with your Supabase credentials</li>
+            <li><code className="font-mono text-xs">npm run dev</code> and test with curl</li>
+            <li>Push to GitHub → connect to Vercel</li>
+          </ol>
+        </div>
+
+        <footer className="mt-16 text-xs text-white/40 flex flex-col gap-1">
+          <div>
+            Source: <a href="https://github.com/seesawrubs/screenshot-api" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">github.com/seesawrubs/screenshot-api</a>
+          </div>
+          <div>
+            All decisions from the original plan were accepted. CI/CD is set up via GitHub Actions + Vercel.
+          </div>
         </footer>
       </div>
     </div>

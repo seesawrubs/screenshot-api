@@ -146,8 +146,8 @@ updates:
 - Use Vercel CLI in a workflow for advanced preview comments or custom domains.
 
 ### Commits for this phase
-- Included in the combined commit `96db543` (see full log above).
-- The commit message covers the entire initial state: scaffold + documentation + CI/CD + this log file.
+- `96db543` — Main initial commit (scaffold + docs + CI/CD files + first version of this log).
+- `dcb31bc` — Follow-up polish to `build&commit.md` recording the real hashes and final CI phase details.
 
 ---
 
@@ -165,13 +165,16 @@ updates:
   - Node 20 to match Vercel runtime.
   - Artifact upload of `.next/` for debugging if needed.
 - **Vercel integration:** Relies on native Vercel GitHub App for deploys and PR previews (no custom deploy workflow required).
-- **Status:** Committed locally as `96db543`. Ready for `git push`.
+- **Status:** Committed as `96db543` + follow-up `dcb31bc`. Ready for user to `git push`.
 
-#### Next immediate steps after push
-- User should push this commit.
-- Connect the GitHub repo to a new Vercel project at https://vercel.com/new.
-- Add the two real Supabase environment variables in Vercel (for all environments).
-- (Optional) Install Vercel GitHub App if not already connected for automatic PR previews.
+#### Next immediate steps (user action)
+- `git push -u origin main` (or `git push` if already tracked).
+- Go to https://vercel.com/new and import the GitHub repo to create the Vercel project.
+- In the Vercel project settings → Environment Variables, add:
+  - `NEXT_PUBLIC_SUPABASE_URL`
+  - `SUPABASE_SERVICE_ROLE_KEY`
+  (Apply to Production, Preview, and Development.)
+- (Optional but recommended) Ensure the Vercel GitHub App is installed for automatic PR preview deployments and comments.
 
 ---
 
@@ -241,6 +244,7 @@ updates:
 #### Commits
 - `7b231fe` — Initial commit from `create-next-app`
 - `96db543` — Full project scaffold (structure, stubs, all /docs, README, landing), `build&commit.md` (with repo link), GitHub CI/CD (ci.yml + dependabot), git remote + branch rename to main.
+- `dcb31bc` — Polish of `build&commit.md` with actual commit hashes and CI phase finalization.
 
 ---
 
