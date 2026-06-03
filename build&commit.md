@@ -145,9 +145,9 @@ updates:
 - Add Playwright or custom e2e tests for the screenshot endpoint (after implementation).
 - Use Vercel CLI in a workflow for advanced preview comments or custom domains.
 
-### Commits for this phase (will be recorded after push)
-- Local changes staged: `.github/workflows/ci.yml`, `.github/dependabot.yml`, updates to `build&commit.md`, git remote/branch standardization.
-- Planned commit message: `chore(ci): add GitHub Actions CI + Dependabot + document pipeline in build&commit.md`
+### Commits for this phase
+- Included in the combined commit `96db543` (see full log above).
+- The commit message covers the entire initial state: scaffold + documentation + CI/CD + this log file.
 
 ---
 
@@ -165,7 +165,7 @@ updates:
   - Node 20 to match Vercel runtime.
   - Artifact upload of `.next/` for debugging if needed.
 - **Vercel integration:** Relies on native Vercel GitHub App for deploys and PR previews (no custom deploy workflow required).
-- **Status:** Ready to be committed and pushed. CI will start validating on first push.
+- **Status:** Committed locally as `96db543`. Ready for `git push`.
 
 #### Next immediate steps after push
 - User should push this commit.
@@ -238,9 +238,9 @@ updates:
 - Endpoint: `GET /api/v1/screenshot?url=...` returning raw `image/png`.
 - Documentation-first approach: full specs written before code.
 
-#### Commits (local so far)
-- Scaffold + all docs committed locally before pushing to GitHub.
-- `build&commit.md` intentionally created before any implementation code.
+#### Commits
+- `7b231fe` — Initial commit from `create-next-app`
+- `96db543` — Full project scaffold (structure, stubs, all /docs, README, landing), `build&commit.md` (with repo link), GitHub CI/CD (ci.yml + dependabot), git remote + branch rename to main.
 
 ---
 
