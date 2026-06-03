@@ -1,36 +1,141 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Screenshot API
 
-## Getting Started
+> Turn any URL into a PNG screenshot. Simple, authenticated, usage-tracked API built with Next.js + Vercel + Supabase.
 
-First, run the development server:
+**One endpoint.**  
+**API key authentication.**  
+**Built-in usage limits & audit log.**  
+**Deployed on Vercel.**
+
+---
+
+## Quick Start
+
+### 1. Get an API key
+
+Keys are provisioned manually in Supabase for v1 (see [docs/DATABASE.md](docs/DATABASE.md)).
+
+### 2. Make a request
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+curl -H "x-api-key: sk_live_your_key_here" \
+     "https://your-domain.vercel.app/api/v1/screenshot?url=https://example.com" \
+     --output screenshot.png
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The response is a raw PNG image.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Features
 
-## Learn More
+- Simple REST API: `GET /api/v1/screenshot?url=...`
+- API key via `x-api-key` header
+- Automatic usage counting and hard limits per key
+- Full audit log of every request
+- Runs on Vercel serverless (with proper Chromium setup)
+- Clean landing page with copy-paste examples
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Document                    | Purpose                                      |
+|-----------------------------|----------------------------------------------|
+| [docs/PLAN.md](docs/PLAN.md)               | Architecture, decisions, implementation plan |
+| [docs/DATABASE.md](docs/DATABASE.md)       | Supabase schema + setup instructions         |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Public API contract, examples, errors      |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)   | How to deploy on Vercel                      |
 
-## Deploy on Vercel
+Start with the Plan document if you want to understand how everything fits together.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+Create `.env.local` (see `.env.example` after it's added) with your Supabase credentials.
+
+Then visit http://localhost:3000 for the landing page.
+
+The API will be available at:
+http://localhost:3000/api/v1/screenshot?url=https://example.com
+
+---
+
+## Project Structure
+
+```
+screenshot-api/
+├── app/
+│   ├── api/v1/screenshot/route.ts   # The public endpoint
+│   ├── layout.tsx
+│   └── page.tsx                     # Landing / documentation page
+├── lib/
+│   ├── supabase.ts                  # Supabase service-role client
+│   └── capture.ts                   # Screenshot generation (puppeteer)
+├── middleware.ts                    # Auth + quota enforcement for all /api routes
+├── supabase/
+│   └── schema.sql                   # Exact tables to create
+├── docs/                            # All detailed documentation
+│   ├── PLAN.md
+│   ├── DATABASE.md
+│   ├── API_REFERENCE.md
+│   └── DEPLOYMENT.md
+└── ...
+```
+
+See [docs/PLAN.md](docs/PLAN.md#file-structure-current--target) for the full intended layout.
+
+---
+
+## How It Works (High Level)
+
+1. Every request to `/api/*` hits `middleware.ts`
+2. Middleware validates the `x-api-key`, checks remaining quota, increments usage, and writes an audit log
+3. On success the request proceeds to the route handler
+4. The handler validates the `url` parameter and calls the capture logic
+5. A headless browser renders the page and returns a PNG buffer
+6. The buffer is streamed back to the client as `image/png`
+
+Full details and trade-offs are in the plan document.
+
+---
+
+## Technology
+
+- **Framework**: Next.js 16 (App Router) + TypeScript
+- **Styling**: Tailwind CSS
+- **Database & Auth**: Supabase (PostgreSQL)
+- **Hosting**: Vercel
+- **Screenshot engine**: `puppeteer-core` + `@sparticuz/chromium`
+
+---
+
+## Roadmap / Status
+
+**Current status**: Scaffold complete. Documentation written. No production implementation code yet.
+
+Next milestone: Implement following the documents in `/docs`.
+
+See [docs/PLAN.md](docs/PLAN.md) for the exact recommended implementation order.
+
+---
+
+## License
+
+Private / internal for now.
+
+---
+
+## Contributing
+
+This is currently a solo / small-team product. Documentation PRs and issues are welcome once the core is implemented.
+
+---
+
+Questions? Check the docs folder first — almost everything is documented there.
